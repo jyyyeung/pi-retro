@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- friction-log skill: recurrence detection is authoritative (never paraphrase repeats to dodge the detector); transient events (self-healed in-session, no prevention/fix) are never logged.
+
 ## [0.1.3]
 
 The first version actually published to npm. `0.1.2` was staged during the

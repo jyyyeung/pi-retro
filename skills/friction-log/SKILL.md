@@ -20,7 +20,25 @@ escaped on write and unescaped on read, so it survives intact).
 Log only when the event cost real time, tokens, or context, or risked
 correctness. Not every stumble. If a similar entry exists from the last 30
 days the tool detects it automatically and logs a recurrence (`xN`) instead
-of a duplicate line — let it; do not force new lines for repeats.
+of a duplicate line — let it; do not force new lines for repeats. Do not
+rephrase a repeat into fresh wording to dodge the detector: deliberately
+circumventing recurrence detection is ledger pollution.
+
+## Do not log transient events
+
+The ledger is for friction whose prevention or fix has future value. Never
+log events that are temporary by nature, even when they cost time:
+
+- quota/rate blips that self-healed before the session ended and taught no
+  new lesson (the quota-window rule already exists in AGENTS.md),
+- one-time typos, mis-pasted commands, single-session env hiccups already
+  fixed before the session ends,
+- retried-and-succeeded flakiness with no identified root cause and no
+  suggested fix.
+
+Test: if the entry cannot carry a `fix` suggestion AND name a recurrence
+risk, it is noise — skip it. A real class comes back and logs itself next
+time.
 
 ## Scope routing (privacy rule)
 
