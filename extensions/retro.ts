@@ -20,8 +20,10 @@ import * as path from "node:path";
 import {
   bumpRecurrence,
   computeStats,
+  daysBetween,
   findMalformed,
   findSimilar,
+  findSimilarResolved,
   formatLine,
   parseConfig,
   parseItems,
@@ -42,6 +44,9 @@ const USER_LEDGER =
   path.join(os.homedir(), ".pi", "agent", "meta", "problems-ledger.md");
 
 const DEDUP_WINDOW_DAYS = 30;
+
+/** Recently-resolved entries also block duplicate logging (override with force). */
+const RESOLVED_DEDUP_WINDOW_DAYS = 14;
 
 /** Serialize every read-modify-write of a ledger file within this process. */
 let mutationChain: Promise<unknown> = Promise.resolve();
@@ -159,7 +164,8 @@ export default function (pi: ExtensionAPI) {
       "Append one friction entry to the pi-retro ledger. Call when real friction cost time/tokens/context or " +
       "risked correctness: tooling misbehavior, token/context pain, hallucination or spec drift, isolation/git " +
       "friction, security near-miss, manual workflow gap, reviewer/test miss. One call per event, terse. A similar " +
-      "recent unresolved entry is detected automatically and logged as a recurrence instead of a duplicate line.",
+      "recent unresolved entry is detected automatically and logged as a recurrence instead of a duplicate line; " +
+      "a similar entry resolved within the last 14 days blocks re-logging unless force is set.",
     parameters: Type.Object({
       project: Type.String({ description: "Project name or directory this happened in (e.g. my-app, global)" }),
       area: Type.String({
@@ -181,6 +187,7 @@ export default function (pi: ExtensionAPI) {
     promptSnippet: "Log one friction event to the pi-retro ledger (similar entries become recurrences)",
     promptGuidelines: [
       "log_friction is for friction that cost real time/tokens/context or risked correctness — not for ordinary work; one call per event, terse.",
+      "Recurrence detection is authoritative: never rephrase a repeat into fresh wording to dodge it. Recently-resolved duplicates need force: true.",
     ],
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       return withLedgerLock(() => {
@@ -217,6 +224,16 @@ export default function (pi: ExtensionAPI) {
               ],
               details,
             };
+          }
+          const resolvedMatch = findSimilarResolved(items, params.area, problem, RESOLVED_DEDUP_WINDOW_DAYS, now);
+          if (resolvedMatch) {
+            const e = resolvedMatch.item.entry!;
+            const resolvedAge = daysBetween(e.resolvedDate ?? now, now);
+            throw new Error(
+              `similar friction was already resolved ${e.resolvedDate} ` +
+                `(${resolvedAge}d ago, similarity ${Math.round(resolvedMatch.score * 100)}%): ` +
+                `"${e.problem.slice(0, 140)}". If this is genuinely new friction, re-log with force: true.`,
+            );
           }
         }
 

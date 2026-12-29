@@ -7,6 +7,7 @@ import {
   escapeField,
   findMalformed,
   findSimilar,
+  findSimilarResolved,
   formatLine,
   parseConfig,
   parseItems,
@@ -92,6 +93,26 @@ test("findSimilar: matches same area, skips resolved and stale", () => {
 test("findSimilar: no match for different problem", () => {
   const items = parseItems("2026-10-18 | a | security | impl | secret nearly logged to console output");
   assert.equal(findSimilar(items, "security", "build times doubled after dependency upgrade", 30, NOW), null);
+});
+
+test("findSimilarResolved: matches recently-resolved same-area entry", () => {
+  const items = parseItems(
+    [
+      // resolved 5d before NOW — inside the 14d resolved-dedup window
+      "2026-10-01 | a | tooling | impl | subagent dispatch fails with module resolution error → RESOLVED 2026-10-14: fixed",
+      // resolved 20d before NOW — outside the window
+      "2026-09-01 | a | tooling | impl | subagent dispatch fails with module resolution error → RESOLVED 2026-09-29: fixed",
+      // unresolved — not a resolved-dedup target
+      "2026-10-18 | a | tooling | impl | subagent dispatch fails with module resolution error",
+      // resolved recently but different area
+      "2026-10-01 | a | tokens | impl | subagent dispatch fails with module resolution error → RESOLVED 2026-10-14: fixed",
+    ].join("\n"),
+  );
+  const m = findSimilarResolved(items, "tooling", "subagent dispatch fails module resolution error", 14, NOW);
+  assert.ok(m);
+  assert.equal(m?.item.entry?.resolvedDate, "2026-10-14");
+  const none = findSimilarResolved(items, "tooling", "totally unrelated problem text here", 14, NOW);
+  assert.equal(none, null);
 });
 
 test("bumpRecurrence: increments count, fills missing fix, rewrites line", () => {

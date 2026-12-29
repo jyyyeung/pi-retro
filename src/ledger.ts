@@ -283,6 +283,33 @@ export function findSimilar(
   return best;
 }
 
+/**
+ * Find a recently-RESOLVED entry in the same area with a similar problem —
+ * resolved within `withinDays` of `now`. Duplicate guard: new friction that
+ * duplicates a just-closed entry must require an explicit override to re-log.
+ */
+export function findSimilarResolved(
+  items: LedgerItem[],
+  area: string,
+  problem: string,
+  withinDays: number,
+  now: string,
+  threshold = 0.55,
+): SimilarMatch | null {
+  const tokens = tokenize(problem);
+  let best: SimilarMatch | null = null;
+  for (const item of items) {
+    const e = item.entry;
+    if (!e || e.area !== area || !e.resolvedDate) continue;
+    if (daysBetween(e.resolvedDate, now) > withinDays) continue;
+    const score = similarity(tokens, tokenize(e.problem));
+    if (score >= threshold && (!best || score > best.score)) {
+      best = { item, score };
+    }
+  }
+  return best;
+}
+
 /** Mutate a matched item in place: bump recurrence, refresh lastSeen, fill fix if absent. */
 export function bumpRecurrence(item: LedgerItem, fix: string | undefined, now: string): FrictionEntry {
   const e = item.entry!;
