@@ -5,10 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.4] - 2026-12-29
 
 ### Changed
 - friction-log skill: recurrence detection is authoritative (never paraphrase repeats to dodge the detector); transient events (self-healed in-session, no prevention/fix) are never logged.
+
+### Added
+- Ledger gate: a friction entry similar to one resolved in the last 14 days is blocked from being re-logged; `force: true` overrides.
 
 ## [0.1.3]
 
